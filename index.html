@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JotSend – Messy notes in, polished message out</title>
+  <meta name="description" content="Turn rough bullet points into a ready-to-send message in one click.">
+  <style>
+/* JotSend – yellow & black, high contrast */
+:root {
+  --yellow: #FFD60A;
+  --yellow-soft: #FFF3B0;
+  --black: #121215;
+  --bg: #F8F9FA;
+  --white: #FFFFFF;
+  --grey: #55555E;
+  --red: #B00020;
+  --border: 3px solid var(--black);
+  --radius: 24px;
+  --shadow: 6px 6px 0 var(--black);
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { font-size: 18px; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  line-height: 1.55;
+  color: var(--black);
+  background: var(--bg);
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Clear keyboard focus everywhere */
+:focus-visible {
+  outline: 4px solid var(--black);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--yellow);
+}
+
+/* ---------- Decorative background shapes ---------- */
+.shapes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.shape { position: absolute; display: block; }
+.shape-circle {
+  width: 340px; height: 340px; border-radius: 50%;
+  background: var(--yellow); top: -130px; right: -90px;
+}
+.shape-ring {
+  width: 180px; height: 180px; border-radius: 50%;
+  border: 22px solid var(--black); opacity: .07; bottom: 60px; left: -70px;
+}
+.shape-dots {
+  width: 170px; height: 170px; top: 250px; right: 6%;
+  background-image: radial-gradient(var(--black) 2.5px, transparent 3px);
+  background-size: 20px 20px; opacity: .16;
+}
+.shape-bar {
+  width: 260px; height: 46px; border-radius: 999px;
+  background: var(--yellow); opacity: .55; bottom: 150px; right: -70px;
+  transform: rotate(-18deg);
+}
+
+/* ---------- Header ---------- */
+.site-header, .layout, .site-footer { position: relative; z-index: 1; }
+
+.site-header {
+  max-width: 1160px; margin: 0 auto; padding: 44px 24px 12px;
+}
+.logo {
+  display: inline-flex; align-items: center; gap: 10px;
+  margin: 0 0 22px; padding: 6px 18px 6px 8px;
+  font-size: 1.15rem; font-weight: 800; letter-spacing: -.01em;
+  background: var(--white); border: var(--border); border-radius: 999px;
+}
+.logo-mark {
+  display: grid; place-items: center; width: 34px; height: 34px;
+  background: var(--yellow); border: 2px solid var(--black); border-radius: 50%;
+  font-size: 1.05rem;
+}
+h1 {
+  margin: 0; max-width: 16ch;
+  font-size: clamp(2.3rem, 6vw, 4rem); font-weight: 900;
+  line-height: 1.2; letter-spacing: -.035em;
+}
+h1 mark {
+  background: var(--yellow); color: var(--black);
+  padding: 0 .14em; border-radius: 12px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.tagline { margin: 18px 0 0; max-width: 46ch; font-size: 1.2rem; color: var(--grey); }
+
+/* ---------- Layout ---------- */
+.layout {
+  max-width: 1160px; margin: 0 auto; padding: 32px 24px 24px;
+  display: grid; gap: 32px; grid-template-columns: 1fr;
+}
+@media (min-width: 900px) {
+  .layout { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+
+.card {
+  background: var(--white); border: var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 28px; min-width: 0;
+}
+.card-output { display: flex; flex-direction: column; background: var(--yellow); }
+
+.card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+}
+h2 { margin: 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; }
+
+.link-btn {
+  font: inherit; font-size: .9rem; font-weight: 700; color: var(--black);
+  background: none; border: 0; padding: 6px 8px; border-radius: 999px;
+  text-decoration: underline; text-decoration-thickness: 3px;
+  text-decoration-color: var(--yellow); text-underline-offset: 4px; cursor: pointer;
+}
+.link-btn:hover { background: var(--yellow-soft); }
+
+/* ---------- Textarea ---------- */
+textarea {
+  display: block; width: 100%; min-height: 230px; resize: vertical;
+  font: inherit; font-size: 1.1rem; line-height: 1.6; color: var(--black);
+  background: var(--bg); border: var(--border); border-radius: 18px;
+  padding: 16px 18px;
+}
+textarea::placeholder { color: #6B6B75; }
+textarea:focus-visible { background: var(--white); }
+
+.field-foot {
+  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin-top: 8px; font-size: .85rem; color: var(--grey);
+}
+
+/* ---------- Tone pills ---------- */
+.tones { border: 0; margin: 22px 0 0; padding: 0; min-width: 0; }
+.tones legend { padding: 0; margin-bottom: 10px; font-size: 1rem; font-weight: 800; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.pill { position: relative; cursor: pointer; }
+.pill input {
+  position: absolute; opacity: 0; width: 100%; height: 100%;
+  inset: 0; margin: 0; cursor: pointer;
+}
+.pill span {
+  display: inline-block; padding: 10px 20px;
+  font-size: 1rem; font-weight: 700; white-space: nowrap;
+  background: var(--white); border: var(--border); border-radius: 999px;
+  transition: background .15s, transform .15s, box-shadow .15s;
+}
+.pill:hover span { background: var(--yellow-soft); }
+.pill input:checked + span {
+  background: var(--yellow); box-shadow: 3px 3px 0 var(--black);
+  transform: translate(-1px, -1px);
+}
+.pill input:focus-visible + span {
+  outline: 4px solid var(--black); outline-offset: 3px;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 100%; margin-top: 24px; padding: 16px 28px;
+  font: inherit; font-size: 1.2rem; font-weight: 900; letter-spacing: -.01em;
+  border: var(--border); border-radius: 999px; cursor: pointer;
+  transition: transform .12s, box-shadow .12s, background .15s;
+}
+.btn-primary { background: var(--yellow); color: var(--black); box-shadow: 4px 4px 0 var(--black); }
+.btn-dark { background: var(--black); color: var(--yellow); box-shadow: 4px 4px 0 rgba(18, 18, 21, .35); }
+.btn:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--black); }
+.btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--black); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-dark.is-copied { background: var(--white); color: var(--black); }
+.btn-dark:focus-visible { box-shadow: 0 0 0 3px var(--white); }
+
+/* ---------- Output ---------- */
+.output {
+  flex: 1; min-height: 300px; padding: 18px 20px;
+  font-size: 1.15rem; line-height: 1.65;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  background: var(--white); border: var(--border); border-radius: 18px;
+}
+.output.is-empty { color: var(--grey); font-style: italic; }
+.output.is-fresh { animation: pop .35s ease-out; }
+@keyframes pop {
+  from { transform: scale(.985); opacity: .4; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.badge {
+  padding: 4px 14px; font-size: .8rem; font-weight: 800;
+  background: var(--black); color: var(--yellow); border-radius: 999px;
+}
+
+.error {
+  margin: 18px 0 0; padding: 10px 16px; font-weight: 700; color: var(--red);
+  background: #FFECEF; border: 2px solid var(--red); border-radius: 14px;
+}
+
+.site-footer {
+  max-width: 1160px; margin: 0 auto; padding: 16px 24px 48px;
+  font-size: .9rem; color: var(--grey);
+}
+
+[hidden] { display: none !important; }
+
+@media (max-width: 899px) {
+  .shape-dots { display: none; }
+  .shape-circle { width: 220px; height: 220px; top: -120px; right: -90px; }
+}
+
+@media (max-width: 520px) {
+  html { font-size: 17px; }
+  .card { padding: 20px; box-shadow: 4px 4px 0 var(--black); }
+  .pill span { padding: 9px 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+  </style>
+</head>
+<body>
+  <div class="shapes" aria-hidden="true">
+    <span class="shape shape-circle"></span>
+    <span class="shape shape-ring"></span>
+    <span class="shape shape-dots"></span>
+    <span class="shape shape-bar"></span>
+  </div>
+
+  <header class="site-header">
+    <p class="logo"><span class="logo-mark" aria-hidden="true">✎</span>JotSend</p>
+    <h1>Messy notes in. <mark>Polished message</mark> out.</h1>
+    <p class="tagline">Paste your rough bullet points, pick a tone, and send it with confidence.</p>
+  </header>
+
+  <main class="layout">
+    <section class="card" aria-labelledby="input-title">
+      <form id="polish-form" novalidate>
+        <div class="card-head">
+          <h2 id="input-title"><label for="notes">Jot your messy notes</label></h2>
+          <button type="button" class="link-btn" id="example-btn">Try an example</button>
+        </div>
+
+        <textarea id="notes" name="notes" rows="9" maxlength="{{ max_chars }}"
+          placeholder="- running late tmrw&#10;- pls send the report by 3pm&#10;- cant join the friday mtg"
+          aria-describedby="notes-help"></textarea>
+        <div class="field-foot">
+          <span id="notes-help">One point per line works best. Ctrl + Enter to polish.</span>
+          <span id="char-count">0 / {{ max_chars }}</span>
+        </div>
+
+        <fieldset class="tones">
+          <legend>Choose a tone</legend>
+          <div class="pill-row">
+            <label class="pill">
+              <input type="radio" name="tone" value="casual" checked>
+              <span>Casual (WhatsApp)</span>
+            </label>
+            <label class="pill">
+              <input type="radio" name="tone" value="polite">
+              <span>Polite (Email)</span>
+            </label>
+            <label class="pill">
+              <input type="radio" name="tone" value="direct">
+              <span>Short &amp; Direct</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <p class="error" id="error" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn-primary" id="polish-btn">Polish My Note</button>
+      </form>
+    </section>
+
+    <section class="card card-output" aria-labelledby="output-title">
+      <div class="card-head">
+        <h2 id="output-title">Your polished message</h2>
+        <span class="badge" id="tone-badge" hidden></span>
+      </div>
+
+      <div class="output is-empty" id="output" aria-live="polite" tabindex="0">Your ready-to-send message will appear here.</div>
+
+      <button type="button" class="btn btn-dark" id="copy-btn" disabled>Copy Text</button>
+    </section>
+  </main>
+
+  <footer class="site-footer">Runs entirely on your computer. No AI keys, nothing leaves this machine.</footer>
+
+  <script>
+(function () {
+  "use strict";
+
+  var form = document.getElementById("polish-form");
+  var notes = document.getElementById("notes");
+  var charCount = document.getElementById("char-count");
+  var polishBtn = document.getElementById("polish-btn");
+  var exampleBtn = document.getElementById("example-btn");
+  var errorBox = document.getElementById("error");
+  var output = document.getElementById("output");
+  var copyBtn = document.getElementById("copy-btn");
+  var toneBadge = document.getElementById("tone-badge");
+
+  var EMPTY_TEXT = "Your ready-to-send message will appear here.";
+  var TONE_LABELS = {
+    casual: "Casual (WhatsApp)",
+    polite: "Polite (Email)",
+    direct: "Short & Direct"
+  };
+  var EXAMPLE = [
+    "- running late tmrw, will reach by 10am",
+    "- pls send the sales report b4 the friday mtg",
+    "- cant join the client call",
+    "- lmk if u need anything from me"
+  ].join("\n");
+
+  var message = "";
+  var copyTimer = null;
+
+  function updateCount() {
+    charCount.textContent = notes.value.length + " / " + notes.maxLength;
+  }
+
+  function showError(text) {
+    errorBox.textContent = text;
+    errorBox.hidden = false;
+  }
+
+  function clearError() {
+    errorBox.textContent = "";
+    errorBox.hidden = true;
+  }
+
+  function selectedTone() {
+    var checked = form.querySelector('input[name="tone"]:checked');
+    return checked ? checked.value : "casual";
+  }
+
+  function resetCopyButton() {
+    clearTimeout(copyTimer);
+    copyBtn.textContent = "Copy Text";
+    copyBtn.classList.remove("is-copied");
+  }
+
+  function showMessage(text, tone) {
+    message = text;
+    output.textContent = text;
+    output.classList.remove("is-empty", "is-fresh");
+    void output.offsetWidth; // restart the animation
+    output.classList.add("is-fresh");
+    toneBadge.textContent = TONE_LABELS[tone] || tone;
+    toneBadge.hidden = false;
+    copyBtn.disabled = false;
+    resetCopyButton();
+  }
+
+  function polish() {
+    clearError();
+    if (!notes.value.trim()) {
+      showError("Please jot down a few notes first.");
+      notes.focus();
+      return;
+    }
+
+    polishBtn.disabled = true;
+    polishBtn.textContent = "Polishing…";
+
+    fetch("/api/polish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notes: notes.value, tone: selectedTone() })
+    })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) { throw new Error(data.error || "Something went wrong."); }
+          return data;
+        });
+      })
+      .then(function (data) { showMessage(data.message, data.tone); })
+      .catch(function (err) {
+        var offline = err instanceof TypeError;
+        showError(offline ? "Can't reach the app. Is `python app.py` still running?" : err.message);
+      })
+      .then(function () {
+        polishBtn.disabled = false;
+        polishBtn.textContent = "Polish My Note";
+      });
+  }
+
+  function fallbackCopy(text) {
+    var helper = document.createElement("textarea");
+    helper.value = text;
+    helper.setAttribute("readonly", "");
+    helper.style.position = "fixed";
+    helper.style.opacity = "0";
+    document.body.appendChild(helper);
+    helper.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(helper);
+    return ok;
+  }
+
+  function markCopied() {
+    copyBtn.textContent = "Copied!";
+    copyBtn.classList.add("is-copied");
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(resetCopyButton, 2000);
+  }
+
+  function copyMessage() {
+    if (!message) { return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(message).then(markCopied, function () {
+        if (fallbackCopy(message)) { markCopied(); }
+        else { showError("Couldn't copy automatically. Select the text and copy it manually."); }
+      });
+    } else if (fallbackCopy(message)) {
+      markCopied();
+    } else {
+      showError("Couldn't copy automatically. Select the text and copy it manually.");
+    }
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    polish();
+  });
+
+  notes.addEventListener("input", function () {
+    updateCount();
+    clearError();
+  });
+
+  notes.addEventListener("keydown", function (event) {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      polish();
+    }
+  });
+
+  // Re-polish straight away when the tone changes and there is already a result.
+  form.querySelectorAll('input[name="tone"]').forEach(function (radio) {
+    radio.addEventListener("change", function () {
+      if (message && notes.value.trim()) { polish(); }
+    });
+  });
+
+  exampleBtn.addEventListener("click", function () {
+    notes.value = EXAMPLE;
+    updateCount();
+    clearError();
+    notes.focus();
+  });
+
+  copyBtn.addEventListener("click", copyMessage);
+
+  output.textContent = EMPTY_TEXT;
+  updateCount();
+})();
+  </script>
+</body>
+</html>
+
+
